@@ -11,7 +11,7 @@ cryptography>=42
 keyring>=25
 # 1.x is self-contained; 2.x pulls in onnxruntime/numpy which this tool does not need
 pymupdf>=1.24,<2
-warcio>=1.7
+warcio>=1.8.2
 
 
 # optional (install only if you want them):
