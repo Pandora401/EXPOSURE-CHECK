@@ -1,0 +1,7 @@
+# Only the package and requirements go into the image: no data, keys, reports or venv.
+*
+!Dockerfile
+!requirements.txt
+!exposurecheck/
+exposurecheck/**/__pycache__
+exposurecheck/**/*.pyc

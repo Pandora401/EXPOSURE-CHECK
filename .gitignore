@@ -1,0 +1,9 @@
+.venv/
+data/
+__pycache__/
+*.pyc
+.pytest_cache/
+reports/
+secrets.env
+vpn.env
+config/settings.json

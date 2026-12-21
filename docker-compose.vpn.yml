@@ -1,0 +1,33 @@
+# OPTIONAL and NOT TESTED in this build (it needs your VPN account): route ALL of the tool's
+# traffic through a VPN tunnel running in its own container (gluetun, open source:
+# github.com/qdm12/gluetun). Its firewall drops anything that does not leave through the
+# tunnel (a kill switch that does not depend on Windows), and DNS goes through the tunnel too,
+# including the Spamhaus hash lookup.
+#
+#   1. copy vpn.env.example to vpn.env and fill it in from your VPN provider
+#   2. .\docker.ps1 ui -Vpn      (or: .\docker.ps1 scan -Vpn)
+#   3. in the app, New check > "Show my public IP" must show the VPN's address
+services:
+  vpn:
+    image: qmcgaw/gluetun:v3            # pin a digest once you have tested it: docker inspect --format '{{index .RepoDigests 0}}' qmcgaw/gluetun:v3
+    cap_add: [NET_ADMIN]
+    devices: ["/dev/net/tun:/dev/net/tun"]
+    env_file:
+      - path: vpn.env
+        required: true
+    ports:
+      - "127.0.0.1:8765:8765"           # the app's port, published by the VPN container it shares a network with
+    restart: "no"
+
+  ui:
+    network_mode: "service:vpn"
+    ports: !reset []
+    depends_on:
+      vpn:
+        condition: service_healthy
+
+  scan:
+    network_mode: "service:vpn"
+    depends_on:
+      vpn:
+        condition: service_healthy

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block content %}
+{% if error %}<div class="flash err">{{ error }}</div>{% endif %}
+{% if not s.identity and not verification_on %}
+<section class="card">
+  <h1>Address to check (testing mode)</h1>
+  <p>Verification is switched off, so no code is sent. Every report from this mode states that ownership was <b>not</b> verified.</p>
+  <form method="post" action="/testing/start" class="row">
+    <input type="hidden" name="csrf" value="{{ s.csrf }}">
+    <input type="email" name="email" required placeholder="you@example.com" autocomplete="email">
+    <button>Continue</button>
+  </form>
+</section>
+{% elif not s.identity %}
+<section class="card">
+  <h1>Prove you own the address</h1>
+  <p>Checks only run on an address you have verified. A one-time code is emailed to it.</p>
+  {% if not smtp_ready %}<p class="warn">No mail relay configured yet. Set one on <a href="/settings">Settings</a> first (see README).</p>{% endif %}
+  <form method="post" action="/verify/start" class="row">
+    <input type="hidden" name="csrf" value="{{ s.csrf }}">
+    <input type="email" name="email" required placeholder="you@example.com" autocomplete="email" value="{{ s.pending_email or '' }}">
+    <button>Send code</button>
+  </form>
+  {% if s.pending_email %}
+  <form method="post" action="/verify/code" class="row">
+    <input type="hidden" name="csrf" value="{{ s.csrf }}">
+    <input name="code" required inputmode="numeric" autocomplete="one-time-code" placeholder="8-digit code">
+    <button>Verify</button>
+  </form>
+  <p class="muted">Or open the link in the email in this same browser.</p>
+  {% endif %}
+</section>
+{% else %}
+<section class="card">
+  <h1>{% if 'testing' in s.methods %}Testing mode (not verified): {% else %}Verified: {% endif %}{{ s.identity.email }}</h1>
+  <p>Level {{ s.identity.level }} &middot; methods: {{ s.methods|sort|join(", ") }} &middot; aliases checked: {{ s.identity.aliases|join(", ") }}</p>
+  <p><a class="button" href="/run/new">Start a new check</a></p>
+</section>
+
+<section class="card" id="stepup">
+  <h2>Step-up verification (full-detail mode)</h2>
+  <p>Level 2 unlocks the matching lines from original leak files (Intelligence X) and the Gmail settings check.</p>
+  {% if verification_on %}
+  <h3>B. Signed message from the address</h3>
+  {% if dkim_nonce %}
+  <ol>
+    <li>From <b>{{ s.identity.email }}</b>, send an email whose subject is exactly <code class="copy">{{ dkim_nonce }}</code> to yourself (or any mailbox you can read).</li>
+    <li>Open the <i>received</i> copy, then download the original message (Gmail: &#8942; &gt; <i>Download message</i>; Outlook: <i>Save as</i> .eml).</li>
+    <li>Upload the .eml here. The DKIM signature is checked against your provider's published key.</li>
+  </ol>
+  <form method="post" action="/verify/dkim" enctype="multipart/form-data" class="row">
+    <input type="hidden" name="csrf" value="{{ s.csrf }}">
+    <input type="file" name="eml" accept=".eml,message/rfc822" required>
+    <button>Check signature</button>
+  </form>
+  {% else %}
+  <form method="post" action="/verify/dkim/new"><input type="hidden" name="csrf" value="{{ s.csrf }}"><button>Get a challenge code</button></form>
+  {% endif %}
+  {% endif %}
+  <h3>C. Sign in with Google (Gmail addresses)</h3>
+  {% if google_ready %}
+  <form method="post" action="/verify/google"><input type="hidden" name="csrf" value="{{ s.csrf }}"><button>Sign in with Google (read-only)</button></form>
+  <p class="muted" id="google-status" data-poll="/verify/google/status"></p>
+  {% else %}<p class="muted">Needs a Google OAuth client (Desktop app) JSON. See README, then set its path on Settings.</p>{% endif %}
+</section>
+
+{% if runs %}
+<section class="card">
+  <h2>Previous checks</h2>
+  <table><tr><th>Started (UTC)</th><th>Status</th><th>Level</th><th></th></tr>
+  {% for r in runs %}<tr><td>{{ r.started[:19] }}</td><td>{{ r.status }}</td><td>{{ r.level }}</td>
+  <td><a href="/run/{{ r.id }}/findings">Findings</a> &middot; <a href="/run/{{ r.id }}/identity">Identity</a></td></tr>{% endfor %}
+  </table>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

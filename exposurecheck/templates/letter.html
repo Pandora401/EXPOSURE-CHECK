@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+<p><a href="/run/{{ run.id }}/identity">&larr; Identity</a></p>
+<h1>Erasure request: {{ connection }}</h1>
+<p class="small">A starting point, not legal advice. GDPR Art. 17 applies to organisations in the UK/EU or serving people there; for California use the CCPA deletion right. Fill in the bracketed parts and send it from the address in question.</p>
+<textarea class="letter" rows="26">Subject: Request for erasure of personal data (Article 17 UK GDPR / EU GDPR)
+
+To the Data Protection Officer of [organisation],
+
+I am writing to request the erasure of personal data you hold about me, under Article 17 of the UK GDPR / EU GDPR (and, where applicable, my right to deletion under the CCPA).
+
+Identifier: {{ run.email }}
+Where it appears: {{ connection }}
+{% if conn %}Data concerned: {{ conn.attribute_labels|join(", ") }}
+Evidence (captured {{ run.started[:10] }}, retained with SHA-256 hashes and trusted timestamps):
+{% for w in conn.why %}  - {{ w.title }}
+{% endfor %}{% endif %}
+Please:
+1. Erase the personal data listed above, including copies, caches and backups where feasible;
+2. Stop any further processing or publication of it;
+3. Inform any third parties you have disclosed it to (Article 19);
+4. Confirm completion in writing within one month (Article 12(3)).
+
+If you rely on an exemption, please state which one and why.
+
+Yours faithfully,
+[your name]
+{{ today }}</textarea>
+</section>
+{% endblock %}

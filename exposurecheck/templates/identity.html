@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card" id="top">
+  <h1>Can {{ run.email }} be traced to you?</h1>
+  <p class="muted">Score = identifiability (what it reveals) &times; accessibility (who can see it) &times; confidence (how many sources agree). Max 10.</p>
+  {% if graph.nodes %}
+  <svg class="graph" viewBox="0 0 720 470" role="img" aria-label="Identity graph">
+    {% for n in graph.nodes %}<line x1="{{ graph.cx }}" y1="{{ graph.cy }}" x2="{{ n.x }}" y2="{{ n.y }}" class="edge"/>{% endfor %}
+    <circle cx="{{ graph.cx }}" cy="{{ graph.cy }}" r="46" class="center"/>
+    <text x="{{ graph.cx }}" y="{{ graph.cy + 4 }}" text-anchor="middle" class="clabel">your address</text>
+    {% for n in graph.nodes %}
+    <circle cx="{{ n.x }}" cy="{{ n.y }}" r="30" class="node {{ n.cls }}"/>
+    <text x="{{ n.x }}" y="{{ n.y + 4 }}" text-anchor="middle" class="score">{{ n.score }}</text>
+    <text x="{{ n.x }}" y="{{ n.y + 46 }}" text-anchor="middle" class="nlabel">{{ n.label }}</text>
+    <text x="{{ n.x }}" y="{{ n.y + 60 }}" text-anchor="middle" class="alabel">{{ n.attrs }}</text>
+    {% endfor %}
+  </svg>
+  {% endif %}
+</section>
+
+<section class="card">
+<h2>Top 5 connections to fix</h2>
+<p class="muted small">{{ lib_note }}</p>
+{% for c in top %}
+<article class="conn {{ 'risk' if c.high_risk else '' }}">
+  <h3>{{ loop.index }}. {{ c.connection }} <span class="pill {{ 'high' if c.score >= 5 else 'medium' if c.score >= 2.5 else 'low' }}">score {{ c.score }}</span>
+    <span class="pill info">fixable: {{ c.fixable }}</span>
+    {% if fixes.get(c.connection) %}<span class="pill done">marked done</span>{% endif %}</h3>
+  <p><b>Reveals:</b> {{ c.attribute_labels|join(", ") }} &middot; <b>Visible to:</b> {{ c.accessibility_label }} &middot; <b>Sources:</b> {{ c.sources|join(", ") }}</p>
+  <details><summary>Why this links to you</summary><ul>{% for w in c.why %}<li><a href="/locate/{{ w.id }}">{{ w.title }}</a> ({{ w.source }})</li>{% endfor %}</ul></details>
+  <h4>How to fix: {{ c.remediation.title }}</h4>
+  <ol>{% for st in c.remediation.steps %}<li>{{ st }}</li>{% endfor %}</ol>
+  <p>{% if c.remediation.settings_url %}<a class="button live" href="{{ c.remediation.settings_url|safe_href }}" target="_blank" rel="noopener noreferrer" data-live="1">Open the setting</a>{% endif %}
+     <a class="button" href="/run/{{ run.id }}/letter?connection={{ c.connection|urlencode }}">Erasure request letter</a></p>
+  <p class="small">Re-check: {{ c.remediation.recheck }}</p>
+  <form method="post" action="/run/{{ run.id }}/fix" class="inline">
+    <input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="connection" value="{{ c.connection }}">
+    <input type="hidden" name="done" value="{{ '0' if fixes.get(c.connection) else '1' }}">
+    <button class="small">{{ 'Mark not done' if fixes.get(c.connection) else 'Mark as done' }}</button>
+  </form>
+</article>
+{% else %}<p>No identity connections found by the sources you ran. Add the manual platform checks below.</p>{% endfor %}
+</section>
+
+<section class="card" id="manual">
+<h2>Manual platform checks (Facebook, LinkedIn, Instagram, X, Google)</h2>
+<p>These platforms forbid automated lookups, so you check them yourself. Each button opens the platform's own "find your account" page in your browser (the platform sees your IP, as with any visit). Record what it showed; re-check after you change settings and the newest result replaces the old one.</p>
+{% for p in platforms %}
+<details class="manual">
+  <summary>{{ p.key }}</summary>
+  <p>{{ p.how }}</p>
+  <p><a class="button live" href="{{ p.url|safe_href }}" target="_blank" rel="noopener noreferrer" data-live="1">Open {{ p.key }}</a></p>
+  <form method="post" action="/run/{{ run.id }}/manual" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="platform" value="{{ p.key }}">
+    <label>Account found? <select name="exists"><option value="yes">Yes</option><option value="no">No</option><option value="unknown" selected>Couldn't tell</option></select></label>
+    <label><input type="checkbox" name="shows_name"> It showed my name</label>
+    <label><input type="checkbox" name="shows_photo"> It showed my photo</label>
+    <label><input type="checkbox" name="shows_phone"> It showed (part of) my phone number</label>
+    <label>Notes <input name="note" maxlength="500"></label>
+    <label>Screenshot (optional, kept as evidence) <input type="file" name="screenshot" accept="image/png,image/jpeg"></label>
+    <button>Record result</button>
+  </form>
+</details>
+{% endfor %}
+</section>
+
+<section class="card" id="delete">
+<h2>Deletion links (JustDeleteMe dataset)</h2>
+{% if jdm and jdm.matches %}
+<p class="small">Dataset captured {{ jdm.captured[:19] }} UTC.</p>
+<table><tr><th>Connection</th><th>Site</th><th>Difficulty</th><th>Notes</th></tr>
+{% for conn, m in jdm.matches.items() %}<tr><td>{{ conn }}</td><td><a href="{{ m.url|safe_href }}" target="_blank" rel="noopener noreferrer" data-live="1">{{ m.name }}</a></td><td>{{ m.difficulty }}</td><td class="small">{{ m.notes or '' }}</td></tr>{% endfor %}
+</table>
+{% elif jdm %}<p>No deletion entries matched your connections.</p>{% endif %}
+<form method="post" action="/run/{{ run.id }}/jdm"><input type="hidden" name="csrf" value="{{ s.csrf }}"><button>{{ 'Refresh' if jdm else 'Look up' }} deletion links</button></form>
+<p class="small">Downloads the open-source JustDeleteMe site list from GitHub. Nothing about you is sent.</p>
+</section>
+
+<section class="card">
+<h2>All connections</h2>
+<table><tr><th>Connection</th><th>Score</th><th>Reveals</th><th>Visible to</th><th>Sources</th><th>Fixable</th></tr>
+{% for c in conns %}<tr><td>{{ c.connection }}</td><td>{{ c.score }}</td><td>{{ c.attribute_labels|join(", ") }}</td><td>{{ c.accessibility_label }}</td><td>{{ c.sources|join(", ") }}</td><td>{{ c.fixable }}</td></tr>{% endfor %}
+</table>
+</section>
+{% endblock %}

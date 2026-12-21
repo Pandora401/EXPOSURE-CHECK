@@ -1,0 +1,19 @@
+fastapi>=0.115
+uvicorn>=0.30
+jinja2>=3.1
+python-multipart>=0.0.9
+httpx[socks]>=0.27
+lxml>=5.2
+dnspython>=2.6
+dkimpy>=1.1
+asn1crypto>=1.5
+cryptography>=42
+keyring>=25
+# 1.x is self-contained; 2.x pulls in onnxruntime/numpy which this tool does not need
+pymupdf>=1.24,<2
+warcio>=1.7
+
+
+# optional (install only if you want them):
+#   holehe                 -> "sites where the address is registered" collector
+#   google-auth-oauthlib   -> Gmail Tier 0 check + verification method C

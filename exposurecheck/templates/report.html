@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{{ csp }}">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exposure report {{ rep.run.started[:10] if rep.run.started }}</title>
+<style>
+body{font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#111;background:#fff}
+h1{font-size:22px;margin-bottom:4px}h2{font-size:18px;border-bottom:2px solid #ddd;padding-bottom:4px;margin-top:32px}
+h3{font-size:15px;margin:18px 0 6px}
+table{border-collapse:collapse;width:100%;margin:6px 0}td,th{border:1px solid #ddd;padding:4px 6px;text-align:left;vertical-align:top}
+.pill{display:inline-block;padding:0 7px;border-radius:9px;font-size:12px;color:#fff;white-space:nowrap}
+.critical{background:#7f1d1d}.high{background:#c2410c}.medium{background:#a16207}.low{background:#3f6212}.info{background:#475569}
+.small{font-size:12px;color:#555}code,pre{font-size:12px}
+pre{white-space:pre-wrap;word-break:break-word;background:#f6f7f9;border:1px solid #e3e5e8;padding:8px;border-radius:4px;max-height:420px;overflow:auto}
+mark{background:#ffe066;color:#000;outline:2px solid #e8590c}
+.ln{display:inline-block;min-width:3em;color:#888;user-select:none}
+.box{border:1px solid #ddd;border-radius:6px;padding:10px 14px;margin:12px 0}
+.finding{border-left:5px solid #475569}.finding.critical-b{border-left-color:#7f1d1d}.finding.high-b{border-left-color:#c2410c}
+.finding.medium-b{border-left-color:#a16207}.finding.low-b{border-left-color:#3f6212}
+.warn{background:#fff4e5;border:1px solid #f0b46c;border-radius:6px;padding:8px 12px}
+.danger{background:#fde8e8;border:1px solid #e08080;border-radius:6px;padding:8px 12px;font-weight:600}
+a.live{font-weight:600}
+img.page{max-width:100%;border:1px solid #ccc;margin:6px 0}
+details>summary{cursor:pointer}
+@media print{a{color:#000;text-decoration:none}pre{max-height:none}.noprint{display:none}}
+</style></head><body>
+
+<h1>Exposure report</h1>
+<p><b>{{ rep.run.email }}</b></p>
+<p class="small">Check {{ rep.run.id }} &middot; {{ rep.run.started }} &rarr; {{ rep.run.finished }} (UTC) &middot; tool {{ version }} &middot; report generated {{ rep.generated }}</p>
+{% if verification.methods and 'testing' in verification.methods %}
+<p class="danger">Ownership of this address was NOT verified: the check ran in testing mode with verification switched off. This statement is part of the signed manifest.</p>
+{% elif verification.methods %}
+<p class="small">Ownership verified by method(s) {{ verification.methods|join(", ") }} (verification level {{ rep.run.level }}).</p>
+{% else %}<p class="small">Verification level {{ rep.run.level }}.</p>{% endif %}
+<p>{{ rep.statement }}</p>
+<p>{% for sev in ["critical","high","medium","low","info"] %}<span class="pill {{ sev }}">{{ sev }}: {{ rep.summary.get(sev, 0) }}</span> {% endfor %}</p>
+
+<div class="warn small"><b>Reading this report.</b> Highlighted excerpts and page images are copies captured during the check, so you can read them offline.
+Links marked &#8599; open the live website in your browser: that site sees your IP address, so use your VPN.
+Text-fragment links (<code>#:~:text=</code>) make Chrome, Edge and Safari scroll to and highlight your address on the live page; if the page has changed since the check, nothing is highlighted.</div>
+
+<h2 id="top5">Top 5 identity connections to fix</h2>
+{% for c in rep.top5 %}
+<div class="box">
+  <h3>{{ loop.index }}. {{ c.connection }} <span class="pill {{ 'high' if c.score >= 5 else 'medium' if c.score >= 2.5 else 'low' }}">score {{ c.score }}</span> <span class="pill info">fixable: {{ c.fixable }}</span></h3>
+  <p><b>Reveals:</b> {{ c.attribute_labels|join(", ") or "-" }} &middot; <b>Visible to:</b> {{ c.accessibility_label }} &middot; <b>Sources:</b> {{ c.sources|join(", ") }}</p>
+  <p class="small">Why: {% for w in c.why %}<a href="#f-{{ w.id }}">{{ w.title }}</a>{% if not loop.last %}; {% endif %}{% endfor %}</p>
+  <p><b>How to fix: {{ c.remediation.title }}</b></p>
+  <ol>{% for st in c.remediation.steps %}<li>{{ st }}</li>{% endfor %}</ol>
+  {% if c.remediation.settings_url %}<p><a class="live" href="{{ c.remediation.settings_url|safe_href }}" target="_blank" rel="noopener noreferrer">Open the setting on {{ c.remediation.settings_url|host }} &#8599;</a></p>{% endif %}
+  {% if c.remediation.recheck %}<p class="small">Re-check: {{ c.remediation.recheck }}</p>{% endif %}
+</div>
+{% else %}<p>No identity connections found in the sources queried.</p>{% endfor %}
+<p class="small">Setting paths come from the tool's remediation library and were not checked live on each platform; platforms move settings around.</p>
+
+<h2 id="findings">Findings</h2>
+{% for f in rep.findings %}{% set v = views.get(f.id) %}
+<div class="box finding {{ f.severity }}-b" id="f-{{ f.id }}">
+  <h3><span class="pill {{ f.severity }}">{{ f.severity }}</span> {{ f.title }}</h3>
+  <p class="small">{{ f.source }} &middot; tier {{ f.tier }} &middot; confidence {{ f.confidence }}{% if f.dates %} &middot; {% for k, d in f.dates.items() %}{{ k }} {{ d }} {% endfor %}{% endif %}</p>
+  {% for n in f.notes %}<p class="small">{{ n }}</p>{% endfor %}
+  {% if v %}
+    {% if v.error %}<p class="small">{{ v.error }}</p>{% endif %}
+    {% if v.phishing %}<p class="warn small">This is a scanned URL that embeds your address, likely a phishing link. It is deliberately not linked. Scanned URL: <code>{{ f.detail.task_url }}</code></p>{% endif %}
+    {% if v.live_url %}<p><a class="live" href="{{ v.live_url|safe_href }}" target="_blank" rel="noopener noreferrer">Open {{ v.live_url|host }} with your address highlighted &#8599;</a></p>{% endif %}
+    {% if v.snapshot %}{% set snap = v.snapshot %}
+      <p class="small">Copy captured {{ (snap.captured or '')[:19] }} UTC &middot; SHA-256 {{ snap.sha256 }} &middot; {{ snap.doc_type }}</p>
+      {% if snap.matches %}
+      <table><tr><th>#</th><th>Form</th><th>Where</th><th>In context</th></tr>
+      {% for m in snap.matches[:25] %}<tr><td>{{ loop.index }}</td><td>{{ m.form }}</td>
+        <td class="small">{% if m.page %}page {{ m.page }}{% endif %}{% if m.part %}{{ m.part }}{% if m.cell %} cell {{ m.cell }}{% endif %}{% if m.paragraph %} paragraph {{ m.paragraph }}{% endif %}{% endif %}{% if m.line %}line {{ m.line }}, col {{ m.col }}{% endif %}{% if m.element %} {{ m.element }}{% endif %}</td>
+        <td>{% if m.prefix or m.suffix %}&hellip;{{ m.prefix }}<mark>{{ m.exact }}</mark>{{ m.suffix }}&hellip;{% else %}<mark>{{ m.exact }}</mark>{% endif %}</td></tr>{% endfor %}
+      </table>
+      {% if snap.matches|length > 25 %}<p class="small">{{ snap.matches|length - 25 }} more matches not shown.</p>{% endif %}
+      {% else %}<p class="small">The address was not found in the downloaded copy (it may be added by JavaScript, behind a login, or removed since).</p>{% endif %}
+      {% for img in v.pdf_images or [] %}{% if img.src %}<p class="small">Page {{ img.page }}, address boxed:</p><img class="page" src="{{ img.src }}" alt="PDF page {{ img.page }} with the address highlighted">{% endif %}{% endfor %}
+      {% if v.pdf_more and v.pdf_more > 0 %}<p class="small">{{ v.pdf_more }} more page(s) with matches not embedded.</p>{% endif %}
+      {% for r in v.ooxml_rows or [] %}<p class="small">{{ r.part }}{% if r.cell %} cell {{ r.cell }}{% endif %}{% if r.slide %} slide {{ r.slide }}{% endif %}{% if r.paragraph %} paragraph {{ r.paragraph }}{% endif %}</p><pre>{{ r.html|safe }}</pre>{% endfor %}
+    {% endif %}
+    {% if v.hits %}
+      <p class="small">{{ 'Matching lines from the original file' if v.kind == 'leak_excerpt' else 'Context' }}{% if v.loc.full_file_sha256 %} (source file SHA-256 {{ v.loc.full_file_sha256 }}; only lines containing your address were kept){% endif %}:</p>
+      {% for h in v.hits %}<p class="small">{% if h.line %}line {{ h.line }}, col {{ h.col }}, {% endif %}{% if h.offset is not none %}byte offset {{ h.offset }}{% endif %}</p><pre>{{ h.html|safe }}</pre>{% endfor %}
+    {% endif %}
+    {% if v.text_html %}<pre>{{ v.text_html|safe }}</pre>{% endif %}
+    {% if v.kind == 'urlscan' %}
+      {% if v.loc.result %}<p><a class="live" href="{{ v.loc.result|safe_href }}" target="_blank" rel="noopener noreferrer">View the scan on urlscan.io &#8599;</a></p>{% endif %}
+      {% if v.shot_src %}<img class="page" src="{{ v.shot_src }}" alt="urlscan.io screenshot">{% endif %}
+    {% endif %}
+  {% elif f.url and f.category != 'phishing' %}
+    <p><a class="live" href="{{ f.url|safe_href }}" target="_blank" rel="noopener noreferrer">Open {{ f.url|host }} &#8599;</a></p>
+  {% endif %}
+  <details><summary class="small">Raw detail</summary><pre>{{ f.detail|pretty }}</pre>
+  <p class="small">Evidence records: {{ f.evidence_ids|join(", ") }}</p></details>
+</div>
+{% endfor %}
+
+<h2 id="timeline">Timeline</h2>
+<table>{% for e in rep.timeline %}<tr><td>{{ e.date }}</td><td>{{ e.what }}</td></tr>{% else %}<tr><td>No dated events.</td></tr>{% endfor %}</table>
+
+<h2 id="integrity">Evidence and integrity</h2>
+<p>{{ rep.evidence.artifacts }} evidence records were collected. Chain head <code>{{ rep.run.head_hash }}</code>.</p>
+{% if integrity.manifest %}
+<p>Signed run manifest SHA-256 <code>{{ integrity.manifest_sha256 }}</code>, Ed25519 signature below.
+Trusted timestamps: {% for t in integrity.tsa %}{{ t.tsa_url }} at {{ t.gen_time }}{% if not loop.last %}; {% endif %}{% else %}none{% endfor %}.</p>
+<details><summary class="small">Manifest, signature, public key and timestamp tokens (for independent verification)</summary>
+<p class="small">The manifest lists the SHA-256 of every raw response. If you also saved the evidence bundle (.zip), each file in it can be checked against these hashes; if not, the raw evidence was wiped and this report is what remains.</p>
+<h3>manifest.json</h3><pre>{{ integrity.manifest }}</pre>
+<h3>Signature (hex)</h3><pre>{{ integrity.signature }}</pre>
+<h3>Public key</h3><pre>{{ integrity.public_key }}</pre>
+{% for t in integrity.tsa %}<h3>RFC 3161 token from {{ t.tsa_url }} (base64 DER)</h3><pre>{{ t.token_b64 }}</pre>{% endfor %}
+</details>
+{% else %}<p class="small">This check was not sealed.</p>{% endif %}
+<p class="small">A clean result means "not found in the sources queried at the time shown", not "never exposed". This file contains your personal data: store it on an encrypted drive and do not upload it anywhere.</p>
+</body></html>

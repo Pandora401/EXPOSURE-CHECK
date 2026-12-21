@@ -1,0 +1,65 @@
+# exposurecheck in a hardened, RAM-only container. Start it with docker.ps1 (it also tears it down).
+#
+#   What stays on the host: ./reports (saved HTML reports) and nothing else.
+#   What lives in RAM only: /data (evidence database, raw responses, signing key) and /tmp.
+#   Both vanish when the container stops.
+name: exposurecheck
+
+x-env: &env
+  # Ownership verification gate: ON unless the launcher explicitly asks for testing mode
+  # (docker.ps1 -Testing sets EXPOSURECHECK_VERIFICATION=off for that one run).
+  EXPOSURECHECK_VERIFICATION: ${EXPOSURECHECK_VERIFICATION:-on}
+  EXPOSURECHECK_SETTINGS_FILE: /config/settings.json
+  EXPOSURECHECK_OUT_LABEL: "the reports folder next to docker-compose.yml"
+  # API keys: no value here = passed through from the launching shell, otherwise absent.
+  # docker.ps1 fills them from Windows Credential Manager and/or secrets.env (never baked into the image).
+  EXPOSURECHECK_HIBP_API_KEY:
+  EXPOSURECHECK_INTELX_API_KEY:
+  EXPOSURECHECK_SPAMHAUS_DQS_KEY:
+  EXPOSURECHECK_EMAILREP_API_KEY:
+  EXPOSURECHECK_URLSCAN_API_KEY:
+  EXPOSURECHECK_OTX_API_KEY:
+  EXPOSURECHECK_GITHUB_TOKEN:
+  EXPOSURECHECK_BRAVE_API_KEY:
+  EXPOSURECHECK_WHOISXML_API_KEY:
+  EXPOSURECHECK_EU_FSF_TOKEN:
+  EXPOSURECHECK_SMTP_PASSWORD:
+
+x-hardened: &hardened
+  image: exposurecheck:local
+  build: .
+  read_only: true                       # nothing in the image can be modified
+  cap_drop: [ALL]                       # no Linux capabilities at all
+  security_opt: ["no-new-privileges:true"]
+  user: "10001:10001"
+  pids_limit: 256
+  mem_limit: 2g
+  init: true
+  tmpfs:
+    - /data:size=1g,mode=0700,uid=10001,gid=10001,noexec,nosuid,nodev
+    - /tmp:size=256m,mode=1777,noexec,nosuid,nodev
+  volumes:
+    - ./reports:/out                    # the ONLY writable host folder
+    - ./config:/config:ro               # optional settings.json (read-only)
+  logging:
+    driver: none                        # no container log files: nothing the tool prints is kept on disk
+  restart: "no"
+
+services:
+  ui:
+    <<: *hardened
+    command: ["serve", "--host", "0.0.0.0", "--port", "8765", "--no-browser"]
+    ports:
+      - "127.0.0.1:8765:8765"           # reachable from this PC only, never from the network
+    environment:
+      <<: *env
+      EXPOSURECHECK_LAUNCH_TOKEN:       # generated per start by docker.ps1
+
+  scan:
+    <<: *hardened
+    profiles: ["cli"]
+    stdin_open: true
+    tty: true
+    command: ["scan"]
+    environment:
+      <<: *env

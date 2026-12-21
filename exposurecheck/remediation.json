@@ -1,0 +1,198 @@
+{
+  "_note": "Setting paths are taken from the plan and were NOT checked live on each platform when this file was written. Platforms move settings around: confirm each step and set last_verified when you do.",
+  "entries": {
+    "facebook": {
+      "title": "Facebook",
+      "fixable": "partial",
+      "settings_url": "https://www.facebook.com/settings/?tab=privacy",
+      "steps": [
+        "Settings & privacy > Settings > Privacy > How people find and contact you.",
+        "Set 'Who can look you up using the email address you provided?' to the most restrictive option offered.",
+        "Profile > About > Contact and basic info: set your email (and phone) visibility to 'Only me'.",
+        "Optional: remove this address from the account (Accounts Center > Personal details > Contact info) and use a separate address for Facebook."
+      ],
+      "recheck": "Repeat the 'find your account' check from the Identity page.",
+      "last_verified": null
+    },
+    "linkedin": {
+      "title": "LinkedIn",
+      "fixable": "partial",
+      "settings_url": "https://www.linkedin.com/mypreferences/d/categories/privacy",
+      "steps": [
+        "Settings > Visibility > 'Who can discover your profile from your email address' > Nobody.",
+        "Settings > Visibility > 'Who can see or download your email address' > Only visible to me.",
+        "Settings > Data privacy: review contact syncing and third-party data sharing."
+      ],
+      "recheck": "Re-run the check; EmailRep/holehe should no longer surface LinkedIn as publicly linked.",
+      "last_verified": null
+    },
+    "x": {
+      "title": "X (Twitter)",
+      "fixable": "yes",
+      "settings_url": "https://x.com/settings/contacts",
+      "steps": [
+        "Settings > Privacy and safety > Discoverability and contacts.",
+        "Turn off 'Let others who have your email address find you on X'.",
+        "Remove previously synced address book contacts."
+      ],
+      "recheck": "Repeat the manual check from the Identity page.",
+      "last_verified": null
+    },
+    "instagram": {
+      "title": "Instagram / Meta Accounts Center",
+      "fixable": "partial",
+      "settings_url": "https://accountscenter.instagram.com/",
+      "steps": [
+        "Accounts Center > Personal details > Contact info: remove the address from public contact options.",
+        "Settings > Account privacy: make the account private if you don't need it public.",
+        "Turn off contact syncing."
+      ],
+      "recheck": "Repeat the manual check.",
+      "last_verified": null
+    },
+    "google": {
+      "title": "Google",
+      "fixable": "partial",
+      "settings_url": "https://myaccount.google.com/personal-info",
+      "steps": [
+        "Personal info > Email: set who can see your email to 'Only you'.",
+        "Google Maps > Your profile: make contributions (reviews, photos) private if they name you.",
+        "Request removal of search results showing your contact details: https://myactivity.google.com/results-about-you",
+        "Security > Your connections to third-party apps & services: revoke anything unused: https://myaccount.google.com/connections"
+      ],
+      "recheck": "Re-run with GHunt or check https://myaccount.google.com/profile in a private window.",
+      "last_verified": null
+    },
+    "github": {
+      "title": "GitHub",
+      "fixable": "partial",
+      "settings_url": "https://github.com/settings/emails",
+      "steps": [
+        "Settings > Emails: tick 'Keep my email addresses private' and 'Block command line pushes that expose my email'.",
+        "Set git to use your noreply address: git config --global user.email <id>+<user>@users.noreply.github.com",
+        "Settings > Public profile: clear 'Public email'.",
+        "Past commits stay public. Rewriting history only helps for repositories nobody has forked or cloned."
+      ],
+      "recheck": "Re-run; the 'users' search should return nothing. Old commits will still match.",
+      "last_verified": null
+    },
+    "gravatar": {
+      "title": "Gravatar",
+      "fixable": "yes",
+      "settings_url": "https://gravatar.com/profile",
+      "steps": [
+        "Sign in to Gravatar, then either hide the profile or remove this address from the account.",
+        "Remove or hide verified accounts you don't want publicly linked."
+      ],
+      "recheck": "Re-run; the v3 profile lookup should return 404.",
+      "last_verified": null
+    },
+    "pgp_openpgp": {
+      "title": "keys.openpgp.org",
+      "fixable": "yes",
+      "settings_url": "https://keys.openpgp.org/manage",
+      "steps": [
+        "Request a management link for this address at keys.openpgp.org/manage.",
+        "Use the emailed link to unpublish the identity (name + address) from the key."
+      ],
+      "recheck": "Re-run; by-email lookup should return 404.",
+      "last_verified": null
+    },
+    "pgp_sks": {
+      "title": "SKS-network keyservers (keyserver.ubuntu.com etc.)",
+      "fixable": "no",
+      "settings_url": null,
+      "steps": [
+        "These servers do not delete keys. Publish a revocation of the user ID with your private key so clients ignore it.",
+        "Use a different address in any future key."
+      ],
+      "recheck": "The entry remains visible; revocation is shown alongside it.",
+      "last_verified": null
+    },
+    "whois": {
+      "title": "WHOIS records",
+      "fixable": "partial",
+      "settings_url": null,
+      "steps": [
+        "Turn on WHOIS/registrant privacy at your registrar for every domain you still own.",
+        "Historic records are held by commercial WHOIS-history providers: send a GDPR Art. 17 / CCPA deletion request (use the letter generator)."
+      ],
+      "recheck": "New WHOIS lookups should show the privacy service instead of you.",
+      "last_verified": null
+    },
+    "web_page": {
+      "title": "Web page publishing your address",
+      "fixable": "partial",
+      "settings_url": null,
+      "steps": [
+        "If you control the page, remove the address or replace it with a contact form.",
+        "Otherwise contact the site owner (or host) and ask for removal; use the letter generator for a GDPR Art. 17 request.",
+        "Then ask search engines to drop the cached copy (Google 'Results about you' / Bing content removal)."
+      ],
+      "recheck": "Re-run; the snapshot of the page should no longer contain the address.",
+      "last_verified": null
+    },
+    "breach": {
+      "title": "Breach data",
+      "fixable": "no",
+      "settings_url": "https://haveibeenpwned.com/NotifyMe",
+      "steps": [
+        "Leaked breach data cannot be recalled.",
+        "Change the password on that site and anywhere you reused it; use a password manager and unique passwords.",
+        "Turn on passkeys or app-based 2FA; avoid SMS where a phone number leaked.",
+        "Consider moving sign-ups to a masked-alias address so this address stops spreading.",
+        "Subscribe this address to HIBP notifications (also reveals sensitive breaches the API hides)."
+      ],
+      "recheck": "No change expected; watch for new breaches on re-runs.",
+      "last_verified": null
+    },
+    "stealer": {
+      "title": "Infostealer infection",
+      "fixable": "partial",
+      "settings_url": null,
+      "steps": [
+        "Treat the listed device as compromised: back up documents only, then fully reinstall the OS (cleaning tools are not enough).",
+        "From a clean device: change passwords for every site the browser stored, starting with email, banking and password manager.",
+        "Sign out all sessions everywhere (stolen cookies bypass 2FA): Google, Microsoft, social networks, banking.",
+        "Revoke and re-issue API keys, SSH keys and crypto wallets that were on the device."
+      ],
+      "recheck": "Re-run after resetting; old infections stay listed with their date.",
+      "last_verified": null
+    },
+    "paste": {
+      "title": "Public paste",
+      "fixable": "partial",
+      "settings_url": null,
+      "steps": [
+        "Most pastes are removed by the site; if it is still live, use the site's report/abuse function.",
+        "Change any password that appeared next to your address."
+      ],
+      "recheck": "Use 'Show where' to check whether the paste is still online.",
+      "last_verified": null
+    },
+    "mail_rules": {
+      "title": "Mailbox forwarding / filters",
+      "fixable": "yes",
+      "settings_url": "https://mail.google.com/mail/u/0/#settings/fwdandpop",
+      "steps": [
+        "Delete forwarding addresses and filters you did not create.",
+        "Change the account password and sign out all other sessions.",
+        "Review recovery phone/email and third-party app access."
+      ],
+      "recheck": "Re-run the Gmail Tier 0 check.",
+      "last_verified": null
+    },
+    "unknown_registration": {
+      "title": "Account you may not recognise",
+      "fixable": "yes",
+      "settings_url": null,
+      "steps": [
+        "If you never created it, this may be impersonation: try a password reset to take it over, then delete it.",
+        "Use the JustDeleteMe lookup on the Identity page for the deletion page of that site.",
+        "If there is no self-service deletion, send a GDPR Art. 17 erasure request (letter generator)."
+      ],
+      "recheck": "Re-run holehe; the site should stop reporting the address as registered.",
+      "last_verified": null
+    }
+  }
+}

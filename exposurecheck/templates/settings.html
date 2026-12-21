@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+<h1>Settings</h1>
+<form method="post" action="/settings" class="stack">
+  <input type="hidden" name="csrf" value="{{ s.csrf }}">
+  <h2>Network egress</h2>
+  <label>Proxy for all HTTP requests <input name="proxy" value="{{ settings.proxy }}" placeholder="socks5://127.0.0.1:1080"></label>
+  <p class="small">Point this at your VPN client's SOCKS5 port, or Tor (socks5h://127.0.0.1:9050). With a system-wide VPN you can leave it empty. DNS lookups (Spamhaus, DKIM keys, ASN), SMTP and Google sign-in do not use this proxy; they use the system network, so a system-wide VPN covers them.</p>
+  <label><input type="checkbox" name="require_proxy" {% if settings.require_proxy %}checked{% endif %}> Kill switch: refuse to send any HTTP request unless a proxy is set</label>
+  <p><a href="#" data-egress="1">Show the public IP sources will see</a> <span id="egress"></span></p>
+
+  <h2>Verification mail relay (sends the one-time code)</h2>
+  <label>SMTP host <input name="smtp_host" value="{{ settings.smtp_host }}" placeholder="smtp.gmail.com"></label>
+  <label>Port <input name="smtp_port" type="number" value="{{ settings.smtp_port }}"></label>
+  <label>Username <input name="smtp_user" value="{{ settings.smtp_user }}" autocomplete="off"></label>
+  <label>From address <input name="smtp_from" value="{{ settings.smtp_from }}"></label>
+  <p class="small">The SMTP password is never typed here. Store it in Windows Credential Manager from a terminal: <code>python -m exposurecheck keys set SMTP_PASSWORD</code></p>
+
+  <h2>Sources</h2>
+  <label>Intelligence X API root <input name="intelx_api_root" value="{{ settings.intelx_api_root }}"></label>
+  <label>WhoisXML mode <select name="whoisxml_mode"><option value="preview" {% if settings.whoisxml_mode == 'preview' %}selected{% endif %}>preview (count only, free)</option><option value="purchase" {% if settings.whoisxml_mode == 'purchase' %}selected{% endif %}>purchase (domain list, uses credits)</option></select></label>
+  <label>Google OAuth client JSON path (Desktop app) <input name="google_client_secret" value="{{ settings.google_client_secret }}"></label>
+  <fieldset><legend>Sanctions lists</legend>
+  {% for k, label in [("ofac","OFAC SDN"),("un","UN"),("uk","UK (FCDO)"),("eu","EU (needs token)")] %}
+  <label><input type="checkbox" name="list_{{ k }}" {% if k in settings.sanctions_lists %}checked{% endif %}> {{ label }}</label>{% endfor %}
+  </fieldset>
+  <button>Save</button>
+</form>
+</section>
+<section class="card">
+<h2>API keys</h2>
+<p>Keys live in Windows Credential Manager (or <code>EXPOSURECHECK_&lt;NAME&gt;</code> environment variables), never in files or this page. Set one with <code>python -m exposurecheck keys set NAME</code>.</p>
+<table>{% for name, desc in secret_names.items() %}<tr><td><code>{{ name }}</code></td><td>{{ desc }}</td><td>{{ 'set' if secrets[name] else 'not set' }}</td></tr>{% endfor %}</table>
+</section>
+{% endblock %}

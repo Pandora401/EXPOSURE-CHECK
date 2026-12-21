@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <p><a href="/run/{{ run.id }}/findings">&larr; Findings</a></p>
+  <h1>{{ f.title }}</h1>
+  {% if v.phishing %}
+  <p class="warn">This is a scanned URL that embeds your address, likely a phishing link. It is never opened live from this tool. Use the urlscan.io screenshot below instead.</p>
+  {% endif %}
+  {% if v.live_url %}
+  <p><a class="button live" href="{{ v.live_url|safe_href }}" target="_blank" rel="noopener noreferrer" data-live="1">Open live page with your address highlighted</a></p>
+  <p class="small">Uses a URL text fragment (<code>#:~:text=</code>): the browser scrolls to and highlights the match. The fragment stays in your browser, but the site sees your IP. If the page has changed, nothing is highlighted: use the offline snapshot.</p>
+  {% endif %}
+  {% if v.can_capture %}
+  <form method="post" action="/locate/{{ f.id }}/capture" class="inline"><input type="hidden" name="csrf" value="{{ s.csrf }}"><button>{{ 'Re-capture' if v.snapshot else 'Capture' }} offline snapshot</button></form>
+  <span class="small">Plain download, no JavaScript runs; stored as evidence.</span>
+  {% endif %}
+</section>
+
+{% if v.snapshot %}{% set snap = v.snapshot %}
+<section class="card">
+  <h2>Offline snapshot ({{ snap.doc_type }})</h2>
+  <p class="small">Captured {{ snap.captured[:19] }} UTC &middot; SHA-256 {{ snap.sha256 }} &middot; <a href="/artifact/{{ snap.artifact_id }}">evidence record</a></p>
+  {% if snap.matches %}
+  <table><tr><th>#</th><th>Form</th><th>Match</th><th>Where</th></tr>
+  {% for m in snap.matches %}<tr><td>{{ loop.index }}</td><td>{{ m.form }}</td><td><mark>{{ m.exact }}</mark></td>
+    <td class="small">{% if m.page %}page {{ m.page }}{% endif %}{% if m.part %}{{ m.part }} {% if m.cell %}cell {{ m.cell }}{% endif %}{% if m.paragraph %} paragraph {{ m.paragraph }}{% endif %}{% endif %}
+    {% if m.line %}line {{ m.line }}, col {{ m.col }}{% endif %}{% if m.element %}{{ m.element }}{% endif %}
+    {% if m.prefix or m.suffix %}<br>&hellip;{{ m.prefix }} <mark>{{ m.exact }}</mark> {{ m.suffix }}&hellip;{% endif %}</td></tr>{% endfor %}
+  </table>
+  {% else %}<p class="warn">The address was not found in the downloaded copy. It may be added by JavaScript, hidden behind a login, or removed since.</p>{% endif %}
+  {% if snap.doc_type in ['html', 'text'] %}
+  <p><a class="button" href="/snapshot/{{ snap.artifact_id }}#hit0" target="_blank" rel="noopener">Open snapshot in its own tab</a>
+     <span class="small">Same protections either way: sandboxed, no scripts, no external loads.</span></p>
+  <iframe class="snapshot" sandbox="" src="/snapshot/{{ snap.artifact_id }}#hit0" title="Offline snapshot"></iframe>
+  {% endif %}
+  {% for p in v.pdf_pages or [] %}<h3>Page {{ p }}</h3><img class="pdfpage" src="/pdfpage/{{ snap.artifact_id }}/{{ p }}.png" alt="PDF page {{ p }} with highlight">{% endfor %}
+  {% for r in v.ooxml_rows or [] %}<div class="excerpt"><b>{{ r.part }}</b> {% if r.cell %}cell {{ r.cell }}{% endif %}{% if r.slide %}slide {{ r.slide }}{% endif %}{% if r.paragraph %} paragraph {{ r.paragraph }}{% endif %}<pre class="code">{{ r.html|safe }}</pre></div>{% endfor %}
+</section>
+{% endif %}
+
+{% if v.hits %}
+<section class="card">
+  <h2>{{ 'Matching lines from the original file' if v.kind == 'leak_excerpt' else 'Context in the official file' }}</h2>
+  {% if v.loc.full_file_sha256 %}<p class="small">Source file SHA-256 {{ v.loc.full_file_sha256 }} ({{ v.loc.full_file_size }} bytes). Only the lines containing your address were kept; the rest of the file was discarded.</p>{% endif %}
+  {% for h in v.hits %}<div class="excerpt"><p class="small">{% if h.line %}line {{ h.line }}, col {{ h.col }}, {% endif %}byte offset {{ h.offset }}</p><pre class="code">{{ h.html|safe }}</pre></div>{% endfor %}
+</section>
+{% endif %}
+
+{% if v.text_html %}
+<section class="card"><h2>Matched line</h2><pre class="code">{{ v.text_html|safe }}</pre></section>
+{% endif %}
+
+{% if v.kind == 'urlscan' %}
+<section class="card">
+  <h2>urlscan.io capture</h2>
+  <p>Scanned URL (do not open): <code>{{ f.detail.task_url }}</code></p>
+  <p><a class="button" href="{{ v.loc.result|safe_href }}" target="_blank" rel="noopener noreferrer">View the scan on urlscan.io</a></p>
+  {% if v.shot %}<img class="shot" src="/artifact/{{ v.shot }}/image" alt="urlscan screenshot">
+  {% else %}<form method="post" action="/locate/{{ f.id }}/urlscan-shot"><input type="hidden" name="csrf" value="{{ s.csrf }}"><button>Fetch urlscan screenshot (from urlscan.io, not the phishing site)</button></form>{% endif %}
+</section>
+{% endif %}
+
+{% if v.kind == 'intelx_ref' %}
+<section class="card"><p>The source file is held by Intelligence X (system ID <code>{{ v.loc.systemid }}</code>, bucket {{ v.loc.bucket }}). Complete step-up verification and re-run to pull the exact matching lines, or open it on <a href="{{ v.loc.url|safe_href }}" target="_blank" rel="noopener noreferrer" data-live="1">intelx.io</a> (login required).</p></section>
+{% endif %}
+
+{% if not v.snapshot and not v.hits and not v.text_html and v.kind not in ['urlscan','intelx_ref'] and not v.live_url %}
+<section class="card"><p>No location data for this finding.</p></section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card" id="run" data-run-id="{{ run.id }}">
+  <h1>Check in progress</h1>
+  <p>Started {{ run.started[:19] }} UTC &middot; state: <b id="run-state">{{ run.status }}</b> &middot; artifacts: <span id="run-arts">0</span> &middot; findings: <span id="run-finds">0</span></p>
+  <table><thead><tr><th>Source</th><th>State</th><th>Artifacts</th><th>Findings</th><th>Last chain hash</th><th>Note</th></tr></thead>
+  <tbody id="run-rows"></tbody></table>
+  <p id="run-tsa" class="small"></p>
+  <p id="run-done" class="hidden"><a class="button" href="/run/{{ run.id }}/findings">View findings</a> <a class="button" href="/run/{{ run.id }}/identity">Identity connections</a></p>
+</section>
+{% endblock %}

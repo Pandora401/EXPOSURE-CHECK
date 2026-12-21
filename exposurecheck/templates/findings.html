@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>Findings for {{ run.email }}</h1>
+  <p class="muted">{{ rep.statement }}</p>
+  <p class="sum">
+  {% for sev in ["critical","high","medium","low","info"] %}<span class="pill {{ sev }}">{{ sev|capitalize }}: {{ rep.summary.get(sev, 0) }}</span>{% endfor %}
+  </p>
+  <p><a class="button" href="/run/{{ run.id }}/identity">Identity connections &amp; top 5</a>
+     <a class="button" href="/run/{{ run.id }}/report" target="_blank" rel="noopener">Printable report</a>
+     <a class="button" href="/run/{{ run.id }}/export">Export evidence bundle (.zip)</a>
+     <a class="button warnbtn" href="#finish">Finish: save report &amp; wipe</a></p>
+</section>
+
+<section class="card">
+<h2>All findings</h2>
+{% for x in scored %}{% set f = x.finding %}
+<details class="finding {{ x.severity }}">
+  <summary><span class="pill {{ x.severity }}">{{ x.severity_label }}</span> {{ f.title }}
+    <span class="meta">&middot; {{ f.source }} &middot; tier {{ f.tier }} &middot; confidence {{ x.confidence }}</span></summary>
+  {% for n in x.notes %}<p class="note">{{ n }}</p>{% endfor %}
+  {% if f.locator %}<p><a class="button" href="/locate/{{ f.id }}">Show where</a></p>
+  {% elif f.url and f.category != 'phishing' %}<p><a class="button" href="/locate/{{ f.id }}">Open / capture source</a></p>{% endif %}
+  <pre>{{ f.detail|pretty }}</pre>
+  <p class="small">Evidence: {% for e in f.evidence_ids %}<a href="/artifact/{{ e }}">{{ e[:8] }}</a> {% endfor %}&middot; parser {{ f.parser_version }} &middot; recorded {{ f.created[:19] }}</p>
+</details>
+{% else %}<p>No findings yet.</p>{% endfor %}
+</section>
+
+<section class="card">
+<h2>Timeline</h2>
+<table>{% for e in rep.timeline %}<tr><td>{{ e.date }}</td><td><span class="pill {{ e.severity }}">{{ e.severity }}</span></td><td>{{ e.what }}</td></tr>{% else %}<tr><td>No dated events.</td></tr>{% endfor %}</table>
+</section>
+
+<section class="card" id="pwned">
+<h2>Check a password (k-anonymity)</h2>
+<p>The password is hashed with SHA-1 <b>in this browser</b>. Only the first 5 hex characters go to Pwned Passwords (with padding); the match happens here. Nothing else is stored.</p>
+<div class="row"><input type="password" id="pw" autocomplete="off" placeholder="Password to test"><button type="button" id="pw-go" data-run-id="{{ run.id }}">Check</button></div>
+<p id="pw-result"></p>
+</section>
+
+<section class="card" id="uploads">
+<h2>Upload first-party evidence (Tier 0)</h2>
+<form method="post" action="/run/{{ run.id }}/upload" enctype="multipart/form-data" class="stack">
+  <input type="hidden" name="csrf" value="{{ s.csrf }}">
+  <label><input type="radio" name="kind" value="eml" checked> Suspicious email (.eml): headers, route, local DKIM check</label>
+  <label><input type="radio" name="kind" value="accesslog"> Google Takeout "Access log activity" (.csv): sign-in IPs and countries</label>
+  <label class="indent"><input type="checkbox" name="asn"> Look up the network (ASN) of each sign-in IP via Team Cymru DNS (sends those IPs to your DNS resolver)</label>
+  <label><input type="radio" name="kind" value="dmarc"> DMARC aggregate report (.xml), if you own the domain</label>
+  <input type="file" name="file" required>
+  <button>Analyse</button>
+</form>
+</section>
+<section class="card" id="finish">
+  <h2>Finish: save the report, then wipe everything</h2>
+  <ol>
+    <li>Saves one self-contained HTML report to {{ out_label }}. It contains every finding, the top 5 fixes, highlighted excerpts, PDF page images and live-highlight links, and needs nothing else to open.</li>
+    <li>Overwrites with zeros, then deletes, everything this tool stored: the evidence database, raw responses, uploads, snapshots and the signing key. That covers <b>all {{ stored_runs }} stored check(s)</b>, not just this one.</li>
+    <li>Clears sessions and pending codes from memory{% if can_shutdown %}, and can shut the tool down so the process memory is released too{% endif %}.</li>
+  </ol>
+  <form method="post" action="/run/{{ run.id }}/finish" data-confirm="Save the report and permanently wipe all {{ stored_runs }} stored check(s)? This cannot be undone.">
+    <input type="hidden" name="csrf" value="{{ s.csrf }}">
+    <label><input type="checkbox" name="bundle"> Also save the evidence bundle (.zip): raw responses plus signatures, for independent verification later. It holds the same personal data in raw form.</label><br>
+    <label><input type="checkbox" name="forget_settings"> Also delete saved settings (mail relay, proxy). API keys are not touched.</label><br>
+    {% if can_shutdown %}<label><input type="checkbox" name="shutdown" checked> Shut the tool down afterwards{% if in_container %} (the container stops and its RAM-only storage disappears){% endif %}</label><br>{% endif %}
+    <p><button class="danger">Save report and wipe</button></p>
+  </form>
+  <p class="small">On an SSD, overwriting cannot guarantee that old flash blocks are unreadable. Running in the container keeps the data in RAM only, so it never reaches the disk (docs/SAFETY.md).</p>
+</section>
+{% endblock %}

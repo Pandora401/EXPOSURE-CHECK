@@ -1,0 +1,24 @@
+{
+  "proxy": "",
+  "require_proxy": false,
+  "user_agent": "exposurecheck/0.1",
+  "smtp_host": "",
+  "smtp_port": 587,
+  "smtp_user": "",
+  "smtp_from": "",
+  "intelx_api_root": "https://free.intelx.io",
+  "hibp_rpm": 10,
+  "whoisxml_mode": "preview",
+  "google_client_secret": "",
+  "tsa_urls": [
+    "https://freetsa.org/tsr",
+    "http://timestamp.digicert.com"
+  ],
+  "sanctions_lists": [
+    "ofac",
+    "un",
+    "uk",
+    "eu"
+  ],
+  "session_minutes": 120
+}

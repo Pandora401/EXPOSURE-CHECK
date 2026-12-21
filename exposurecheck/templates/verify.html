@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+<h1>Evidence integrity check</h1>
+{% if res.ok %}<p class="ok">All {{ res.artifacts_checked }} evidence records and {{ res.runs_checked }} signed run manifests verified.</p>
+{% else %}<p class="err">{{ res.errors|length }} problem(s) found.</p><ul>{% for e in res.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+<p>Chain head: <code>{{ res.head_hash }}</code></p>
+<p class="small">Recomputes the SHA-256 of every stored body, every record hash and every chain link, then checks each run's Ed25519 signature and that every RFC 3161 token covers its manifest.</p>
+</section>
+{% endblock %}

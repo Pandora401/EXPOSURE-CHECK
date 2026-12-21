@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>Evidence record #{{ a.seq }}</h1>
+  <table class="kv">
+    <tr><th>ID</th><td><code>{{ a.id }}</code></td></tr>
+    <tr><th>Source / label</th><td>{{ a.source }} / {{ a.label }} ({{ a.kind }})</td></tr>
+    <tr><th>HTTP status</th><td>{{ a.status }}</td></tr>
+    <tr><th>Time (UTC)</th><td>{{ a.utc_start }} &rarr; {{ a.utc_end }}</td></tr>
+    <tr><th>Body</th><td>{{ a.body_size }} bytes, SHA-256 <code>{{ a.body_sha256 }}</code></td></tr>
+    <tr><th>Server TLS cert SHA-256</th><td><code>{{ a.tls_cert_sha256 or 'n/a' }}</code></td></tr>
+    <tr><th>Record hash</th><td><code>{{ a.record_hash }}</code></td></tr>
+    <tr><th>Previous link</th><td><code>{{ a.prev_hash }}</code></td></tr>
+    <tr><th>Chain hash</th><td><code>{{ a.chain_hash }}</code></td></tr>
+  </table>
+  <p><a class="button" href="/artifact/{{ a.id }}/raw">Download raw bytes</a> <span class="small">(never rendered in the browser)</span></p>
+  <h2>Request metadata (keys redacted)</h2><pre>{{ a.meta|pretty }}</pre>
+  <h2>Response headers</h2><pre>{{ a.response_headers|pretty }}</pre>
+</section>
+{% endblock %}

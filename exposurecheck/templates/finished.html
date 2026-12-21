@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>Report saved and data wiped</h1>
+  <h2>Saved</h2>
+  <table>
+    <tr><th>Report</th><td><code>{{ saved.report }}</code> in {{ saved.out_label }}</td></tr>
+    <tr><th>SHA-256</th><td><code>{{ saved.sha256 }}</code> (also in <code>{{ saved.report }}.sha256</code>)</td></tr>
+    <tr><th>Size</th><td>{{ "{:,}".format(saved.bytes) }} bytes</td></tr>
+    {% if saved.bundle %}<tr><th>Evidence bundle</th><td><code>{{ saved.bundle }}</code>, SHA-256 <code>{{ saved.bundle_sha256 }}</code></td></tr>{% endif %}
+  </table>
+  <p class="small">Open the report from that folder by double-clicking it. It loads nothing from the internet; only the links marked &#8599; go online, and only when you click them.</p>
+  <h2>Wiped</h2>
+  <p>{{ wiped.files_removed }} file(s), {{ "{:,}".format(wiped.bytes) }} bytes, overwritten and deleted from <code>{{ wiped.data_dir }}</code> at {{ wiped.at[:19] }} UTC.
+     {% if wiped.kept %}Kept: {{ wiped.kept|join(", ") }}.{% endif %}</p>
+  {% if wiped.errors %}<p class="warn">Could not delete: {{ wiped.errors|join("; ") }}</p>{% endif %}
+  <p>Sessions, run status and pending codes were cleared from memory.</p>
+  {% if stopping %}<p class="warn">The tool is shutting down now{% if in_container %}; the container stops and its RAM-only storage disappears with it{% endif %}. You can close this tab.</p>{% endif %}
+  <h2>Not touched by the wipe</h2>
+  <ul class="small">
+    <li>The saved report{% if saved.bundle %} and evidence bundle: they hold{% else %}: it holds{% endif %} your personal data, so keep {{ 'them' if saved.bundle else 'it' }} on an encrypted drive.</li>
+    <li>API keys in Windows Credential Manager, or <code>secrets.env</code> in the container setup.</li>
+    <li>Your browser history (page addresses only; they contain random IDs, never your email address). Pages were sent with <code>Cache-Control: no-store</code>, so the browser keeps no copies.</li>
+    <li>Windows' DNS cache, which lists the services contacted (not your address). Clear it with <code>ipconfig /flushdns</code> if you want.</li>
+  </ul>
+</section>
+{% endblock %}

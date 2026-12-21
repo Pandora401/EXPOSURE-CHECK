@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+<h1>New check for {{ s.identity.email }}</h1>
+{% if not settings.proxy %}<p class="warn">No proxy is set: each source you tick will see this machine's public IP address. Use a system-wide VPN, or set a SOCKS proxy on <a href="/settings">Settings</a>. <a href="#" data-egress="1">Show my current public IP</a> <span id="egress"></span></p>{% endif %}
+<form method="post" action="/run">
+  <input type="hidden" name="csrf" value="{{ s.csrf }}">
+  <table class="sources">
+    <tr><th></th><th>Source</th><th>Tier</th><th>What leaves this machine</th><th>Status</th></tr>
+    {% for item in collectors %}{% set c = item.c %}
+    <tr class="{{ '' if item.ok else 'off' }}">
+      <td><input type="checkbox" name="collectors" value="{{ c.name }}" {% if item.ok and c.default_enabled %}checked{% endif %} {% if not item.ok %}disabled{% endif %}></td>
+      <td>{{ c.title }}</td><td>{{ c.tier }}</td><td class="small">{{ c.privacy }}</td>
+      <td class="small">{{ item.why }}</td>
+    </tr>{% endfor %}
+  </table>
+  <p><label><input type="checkbox" name="include_aliases" checked> Also check alias spellings ({{ s.identity.aliases|join(", ") }})</label></p>
+  <p><label>Date you last changed this account's password (optional, used to judge whether leaked passwords still matter): <input type="date" name="last_password_change"></label></p>
+  <p><button>Run check</button></p>
+</form>
+</section>
+{% endblock %}

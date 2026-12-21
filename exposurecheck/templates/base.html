@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="same-origin">
+<title>{% block title %}Exposure check{% endblock %}</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body data-csrf="{{ s.csrf }}">
+<header class="top">
+  <a class="brand" href="/">Exposure check</a>
+  <nav>
+    {% if s.identity %}<span class="who">{{ s.identity.email }} &middot; level {{ s.identity.level }}</span>
+    <a href="/run/new">New check</a>{% endif %}
+    <a href="/settings">Settings</a>
+    <a href="/evidence/verify">Verify evidence</a>
+    {% if s.identity %}<form method="post" action="/logout" class="inline"><input type="hidden" name="csrf" value="{{ s.csrf }}"><button class="link">Sign out</button></form>{% endif %}
+  </nav>
+</header>
+{% if not verification_on %}<div class="testing-banner">Testing mode: ownership verification is OFF. Any address can be checked. Turn it back on before real use (README, "Verification switch").</div>{% endif %}
+<main>
+{% for m in flash %}<div class="flash">{{ m }}</div>{% endfor %}
+{% block content %}{% endblock %}
+</main>
+<footer>exposurecheck {{ version }} &middot; {% if in_container %}runs in a RAM-only container, reachable from this PC only{% else %}runs locally on 127.0.0.1{% endif %} &middot; {% if settings.proxy %}egress via proxy{% else %}direct egress (no proxy set){% endif %}{% if settings.require_proxy %} &middot; kill switch on{% endif %}</footer>
+</body>
+</html>
