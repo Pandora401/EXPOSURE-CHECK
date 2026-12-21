@@ -7,7 +7,7 @@ lxml>=5.2
 dnspython>=2.6
 dkimpy>=1.1
 asn1crypto>=1.5
-cryptography>=42
+cryptography>=51.0.1
 keyring>=25
 # 1.x is self-contained; 2.x pulls in onnxruntime/numpy which this tool does not need
 pymupdf>=1.24,<2
